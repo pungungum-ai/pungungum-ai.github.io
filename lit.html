@@ -175,6 +175,45 @@ ol.num li::before{content:counter(n);position:absolute;left:0;top:0;
   color:var(--ink);padding:7px 17px;cursor:pointer;margin-top:14px;border-radius:0}
 .rst:hover{background:var(--ink);color:var(--paper)}
 
+/* ── 객관식 ── */
+.mcq{padding:18px 0;border-bottom:1px solid var(--hair)}
+.mcq .qq{display:flex;gap:10px;font-size:.95em;margin-bottom:12px}
+.mcq .qq i{font-style:normal;flex:none;font-size:.78em;color:var(--faint);
+  min-width:1.4em;font-variant-numeric:tabular-nums;padding-top:.2em}
+.bogi{margin:0 0 14px 2.2em;border:1px solid var(--rule);padding:13px 15px;
+  font-size:.9em;line-height:1.85;color:var(--mid)}
+.bogi .bt{display:block;font-family:var(--serif);font-size:.82em;color:var(--faint);
+  margin-bottom:6px;letter-spacing:.04em}
+.mco{margin-left:2.2em;display:flex;flex-direction:column;gap:7px}
+.mco button{text-align:left;border:1.5px solid var(--rule);background:none;font:inherit;
+  font-size:.92em;line-height:1.7;padding:10px 13px;cursor:pointer;color:var(--ink);border-radius:0}
+.mco button:hover:enabled{border-color:var(--ink)}
+.mco button.ok{border-color:var(--mark);color:var(--mark)}
+.mco button.no{border-color:var(--pen);color:var(--pen)}
+.mco button.dim{color:var(--faint)}
+.mcs{margin:13px 0 0 2.2em;font-size:.88em;color:var(--mid);line-height:1.75}
+.mcs b{color:var(--ink);font-family:var(--serif);font-weight:600}
+.mcs .tag{display:inline-block;font-size:.84em;color:var(--faint);
+  border:1px solid var(--rule);padding:1px 8px;margin-bottom:8px}
+.mcs ul{margin:10px 0 0;padding-left:0;list-style:none}
+.mcs li{display:flex;gap:8px;margin-bottom:5px}
+.mcs li b{flex:none;color:var(--faint);font-weight:400}
+.mcsrc{margin:8px 0 0 2.2em;font-size:.78em;color:var(--faint)}
+.noex{color:var(--faint)}
+.qset{margin:0 0 30px;padding-bottom:6px}
+.qsh{display:flex;align-items:baseline;gap:10px;border-bottom:1.5px solid var(--ink);padding-bottom:7px;margin-bottom:14px}
+.qsh b{font-family:var(--serif);font-size:1.02em}
+.qsh span{font-size:.8em;color:var(--faint)}
+.qsh em{font-style:normal;font-size:.8em;color:var(--mid);margin-left:auto;text-align:right}
+.psg{border:1px solid var(--rule);margin-bottom:16px}
+.psg summary{cursor:pointer;padding:9px 13px;font-size:.84em;color:var(--mid);list-style:none}
+.psg summary::-webkit-details-marker{display:none}
+.psg summary::before{content:'▸ ';color:var(--faint)}
+.psg[open] summary::before{content:'▾ '}
+.psgb{padding:4px 15px 15px;border-top:1px solid var(--hair)}
+.psgb p{margin:0 0 9px;font-size:.9em;line-height:1.95;text-indent:.5em}
+.voc{margin-top:12px;padding-top:10px;border-top:1px solid var(--hair);font-size:.82em;color:var(--mid);line-height:1.8;text-indent:0}
+.voc b{color:var(--ink);font-family:var(--serif)}
 .foot{text-align:center;color:var(--faint);font-size:.78em;margin-top:30px}
 /* 화면이 넓으면 구절 풀이를 원문 오른쪽에 둔다 */
 @media(min-width:900px){
@@ -289,8 +328,8 @@ function open(id){
   if(w.note) h.appendChild(el('div','no','출전 '+w.note));
   a.appendChild(h);
 
-  // 1 작품 개관
-  a.appendChild(sec(1,'작품 개관',b=>{
+  // 1 작품 개관 — 아래 칸들은 자료가 있는 작품에만 띄운다
+  if(w.overview && w.overview.length) a.appendChild(sec(1,'작품 개관',b=>{
     w.overview.forEach(([k,v])=>b.appendChild(kv(k,v)));
     const r=el('div','kv'); r.appendChild(el('div','k','운율'));
     w.rhythm.forEach(([k,v])=>{ const p=el('div','v'); p.innerHTML='<b>'+k+'</b> '+v;
@@ -303,7 +342,7 @@ function open(id){
   },true));
 
   // 2 시상 전개
-  a.appendChild(sec(2,'시상 전개 정리',b=>{
+  if(w.flow && w.flow.length) a.appendChild(sec(2,'시상 전개 정리',b=>{
     w.flow.forEach(s=>{
       const d=el('div','step');
       const t=el('div','t'); t.appendChild(el('b',null,s.step));
@@ -315,7 +354,7 @@ function open(id){
   }));
 
   // 3 원문과 구절 풀이
-  a.appendChild(sec(3,'원문과 구절 풀이',b=>{
+  if(w.text && w.text.length) a.appendChild(sec(3,'원문과 구절 풀이',b=>{
     w.text.forEach(t=>{
       const d=el('div','blk');
       d.appendChild(el('span','bh',t.head+' · '+t.sub));
@@ -344,7 +383,7 @@ function open(id){
   }));
 
   // 4 표현상 특징
-  a.appendChild(sec(4,'표현상 특징',b=>{
+  if(w.devices && w.devices.length) a.appendChild(sec(4,'표현상 특징',b=>{
     w.devices.forEach((d,i)=>{
       const c=el('div','dev');
       const n=el('div','n'); n.appendChild(el('i',null,String(i+1)));
@@ -365,12 +404,12 @@ function open(id){
   }));
 
   // 5 핵심 시어
-  a.appendChild(sec(5,'핵심 시어·소재의 상징적 의미',b=>{
+  if(w.symbols && w.symbols.length) a.appendChild(sec(5,'핵심 시어·소재의 상징적 의미',b=>{
     w.symbols.forEach(([k,v])=>b.appendChild(kv(k,v)));
   }));
 
   // 6 시험 직전 핵심 정리
-  a.appendChild(sec(6,'시험 직전 핵심 정리',b=>{
+  if(w.summary && w.summary.length) a.appendChild(sec(6,'시험 직전 핵심 정리',b=>{
     const f=el('div','fin');
     w.summary.forEach(([k,v])=>{ const r=el('div','fi');
       r.appendChild(el('b',null,k)); r.appendChild(el('span',null,v)); f.appendChild(r); });
@@ -378,12 +417,164 @@ function open(id){
   }));
 
   // 7 OX
-  a.appendChild(sec(7,'OX 확인 문제 10문항',b=>oxBuild(b,w)));
+  if(w.ox && w.ox.length) a.appendChild(sec(7,'OX 확인 문제 '+w.ox.length+'문항',b=>oxBuild(b,w)));
+
+  // 8 객관식 — 선생님이 만든 문제. 없으면 칸 자체를 띄우지 않는다.
+  if(w.mc && w.mc.length) a.appendChild(sec(8,'객관식 '+w.mc.length+'문항',b=>mcBuild(b,w)));
+
+  // 9 지문 묶음 기출 — 지문 한 덩이에 문항 여럿이 딸린 작품
+  if(w.sets && w.sets.length){
+    const n=w.sets.reduce((x,s)=>x+s.items.length,0);
+    a.appendChild(sec(9,'기출 문제 '+n+'문항 · 지문 '+w.sets.length+'묶음',b=>setsBuild(b,w)));
+  }
 
   a.appendChild(el('div','foot','글자가 작으면 오른쪽 위 가+ 를 누르세요.'));
   window.scrollTo(0,0);
 }
 
+/* 지문 한 덩이에 문항 여럿이 딸린 꼴(고전 산문 기출 등).
+   지문은 접었다 펼 수 있게 두고, 그 아래에 문항을 붙인다. */
+function setsBuild(b,w){
+  b.innerHTML='';
+  w.sets.forEach(st=>{
+    const wrap=el('div','qset');
+    const hd=el('div','qsh');
+    hd.appendChild(el('b',null,st.no+'묶음'));
+    hd.appendChild(el('span',null,'문항 '+st.items.length+'개'));
+    if(st.note) hd.appendChild(el('em',null,st.note));
+    wrap.appendChild(hd);
+
+    if(st.passage){
+      const d=document.createElement('details'); d.className='psg';
+      const sm=document.createElement('summary'); sm.textContent='지문 보기';
+      d.appendChild(sm);
+      const body=el('div','psgb');
+      st.passage.split('\n').forEach(line=>{ if(line.trim()) body.appendChild(el('p',null,line.trim())); });
+      if(st.vocab){ const v=el('div','voc'); v.innerHTML='<b>어휘 풀이</b> '+st.vocab; body.appendChild(v); }
+      d.appendChild(body); wrap.appendChild(d);
+    }
+    mcList(wrap, st.items, st.no);
+    b.appendChild(wrap);
+  });
+}
+
+/* 문항 목록 그리기 — 객관식과 서술형을 함께 받는다 */
+function mcList(box, items, tag){
+  items.forEach((o,i)=>{
+    const c=el('div','mcq');
+    const q=el('div','qq'); q.appendChild(el('i',null,String(i+1)));
+    q.appendChild(el('span',null,o.q)); c.appendChild(q);
+    if(o.bogi && o.bogi.length){
+      const g=el('div','bogi'); g.appendChild(el('span','bt','보기'));
+      o.bogi.forEach(t=>g.appendChild(el('div',null,t)));
+      c.appendChild(g);
+    }
+    const sol=el('div','mcs'); sol.style.display='none';
+    const showSol=right=>{
+      sol.innerHTML='';
+      sol.appendChild(el('b',null, right===null ? '정답 '+o.ans
+                        : (right?'맞았습니다':'틀렸습니다 — 정답 '+o.ans)));
+      if(o.sol){
+        if(o.sol.tag) sol.appendChild(el('div','tag',o.sol.tag));
+        if(o.sol.text) sol.appendChild(el('div',null,o.sol.text));
+        if(o.sol.opts && o.sol.opts.length){
+          const ul=el('ul');
+          o.sol.opts.forEach(([k,v])=>{ const li=el('li');
+            li.appendChild(el('b',null,k||'·')); li.appendChild(el('span',null,v)); ul.appendChild(li); });
+          sol.appendChild(ul);
+        }
+        if(!o.sol.text && !(o.sol.opts||[]).length)
+          sol.appendChild(el('div','noex','이 문항은 해설이 없습니다.'));
+      }
+      sol.style.display='block';
+    };
+    if(o.opts && o.opts.length){
+      const bx=el('div','mco');
+      const head=t=>String(t).trim().charAt(0);
+      o.opts.forEach(t=>{
+        const bt=el('button',null,t);
+        bt.onclick=()=>{
+          if(bt.disabled) return;
+          const right=String(o.ans).includes(head(t));
+          [...bx.children].forEach(x=>{ x.disabled=true;
+            if(String(o.ans).includes(head(x.textContent))) x.classList.add('ok');
+            else if(x===bt) x.classList.add('no'); else x.classList.add('dim'); });
+          showSol(right);
+        };
+        bx.appendChild(bt);
+      });
+      c.appendChild(bx);
+    }else{
+      const bt=el('button','rst','정답 보기'); bt.style.marginLeft='2.2em';
+      bt.onclick=()=>{ bt.disabled=true; showSol(null); };
+      c.appendChild(bt);
+    }
+    c.appendChild(sol);
+    if(o.src) c.appendChild(el('div','mcsrc','출처 '+o.src));
+    box.appendChild(c);
+  });
+}
+
+function mcBuild(b,w){
+  b.innerHTML='';
+  if(w.mcNote){ const n=el('div','note',w.mcNote); n.style.marginTop='8px'; b.appendChild(n); }
+  const state=[];
+  const sc=el('div','score'); sc.style.display='none';
+  w.mc.forEach((o,i)=>{
+    const c=el('div','mcq');
+    const q=el('div','qq'); q.appendChild(el('i',null,String(i+1)));
+    q.appendChild(el('span',null,o.q)); c.appendChild(q);
+    if(o.bogi && o.bogi.length){
+      const g=el('div','bogi'); g.appendChild(el('span','bt','보기'));
+      o.bogi.forEach(t=>g.appendChild(el('div',null,t)));
+      c.appendChild(g);
+    }
+    const box=el('div','mco');
+    const sol=el('div','mcs'); sol.style.display='none';
+    const head=t=>String(t).trim().charAt(0);     /* ①②③ 같은 머리 기호 */
+    o.opts.forEach(t=>{
+      const bt=el('button',null,t);
+      bt.onclick=()=>{
+        if(state[i]!==undefined) return;
+        const right = String(o.ans).includes(head(t));
+        state[i]=right;
+        [...box.children].forEach(x=>{
+          x.disabled=true;
+          if(String(o.ans).includes(head(x.textContent))) x.classList.add('ok');
+          else if(x===bt) x.classList.add('no');
+          else x.classList.add('dim');
+        });
+        sol.innerHTML='';
+        sol.appendChild(el('b',null, right?'맞았습니다':'틀렸습니다 — 정답 '+o.ans));
+        if(o.sol){
+          if(o.sol.tag) sol.appendChild(el('div','tag',o.sol.tag));
+          if(o.sol.text) sol.appendChild(el('div',null,o.sol.text));
+          if(o.sol.opts && o.sol.opts.length){
+            const ul=el('ul');
+            o.sol.opts.forEach(([k,v])=>{ const li=el('li');
+              li.appendChild(el('b',null,k||'·')); li.appendChild(el('span',null,v)); ul.appendChild(li); });
+            sol.appendChild(ul);
+          }
+        }
+        sol.style.display='block';
+        const done=state.filter(x=>x!==undefined).length;
+        if(done===w.mc.length){
+          const ok=state.filter(x=>x).length;
+          sc.innerHTML=''; sc.appendChild(el('b',null,ok+' / '+w.mc.length));
+          sc.appendChild(el('span',null,'틀린 문항의 해설을 다시 읽어 보세요.'));
+          const r=el('button','rst','다시 풀기'); r.onclick=()=>mcBuild(b,w);
+          sc.appendChild(r); sc.style.display='block';
+          sc.scrollIntoView({behavior:'smooth',block:'nearest'});
+        }
+      };
+      box.appendChild(bt);
+    });
+    c.appendChild(box); c.appendChild(sol);
+    if(o.src) c.appendChild(el('div','mcsrc','출처 '+o.src));
+    b.appendChild(c);
+  });
+  b.appendChild(sc);
+}
 function oxBuild(b,w){
   b.innerHTML='';
   if(w.oxNote){ const n=el('div','note',w.oxNote); n.style.marginTop='8px'; b.appendChild(n); }
