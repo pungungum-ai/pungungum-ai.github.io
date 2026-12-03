@@ -92,6 +92,7 @@ p.lead{color:var(--mid);font-size:14px;margin:0 0 14px}
 .bogi .lab{display:inline-block;background:var(--o);color:#fff;font-size:10.5px;font-weight:700;
   padding:1px 8px;border-radius:999px;margin-bottom:7px}
 .bogi div{margin:2px 0}
+.bogi u, .opt u{text-decoration:none;border-bottom:1.5px solid var(--ink);padding-bottom:1px;font-weight:600}
 .opts{display:grid;gap:8px;margin-top:12px}
 .opt{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:11px 14px;
   font:inherit;font-size:15px;text-align:left;cursor:pointer;color:var(--ink);line-height:1.55}
@@ -370,7 +371,11 @@ function quiz(){
   if(it.src) c.appendChild(el('div','src','출처 '+it.src));
   if(it.bogi && it.bogi.length){
     const b=el('div','bogi'); b.appendChild(el('span','lab','보기'));
-    it.bogi.forEach(x=>b.appendChild(el('div',null,x)));
+    it.bogi.forEach((x,i)=>{
+      const line=el('div');
+      underline(line, x, it.ulb && it.ulb[String(i)]);
+      b.appendChild(line);
+    });
     c.appendChild(b);
   }
   const box=el('div','opts'); c.appendChild(box);
@@ -383,7 +388,9 @@ function quiz(){
   }else{
     const lab=optLabel(u,S.mode);
     optOrder(it,S.mode).forEach(o=>{
-      const b=el('button','opt',lab(o));
+      const txt=lab(o);
+      const b=el('button','opt');
+      underline(b, txt, it.ul && it.ul[headMark(txt)]);
       b.dataset.v=o;
       b.onclick=()=>{
         [...box.children].forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); S.picked=o;
@@ -434,6 +441,19 @@ function optOrder(it, mode){
   for(let i=0;i<o.length;i++){ if(optKey(o[i])!==String(o[i]).trim()) return o; }  /* ①㉠1 같은 번호가 붙은 보기는 그대로 둔다 */
   const k=strHash(it.q+'#'+o.join('|')+'#'+it.q.length)%o.length;
   return o.slice(k).concat(o.slice(0,k));
+}
+/* 밑줄 — 스캔 자료를 글로 옮길 때 사라진 것을 자리(ul/ulb)로 되살려 둔다.
+   글자 위치로 끊어 <u> 로 감싼다. 글은 그대로 두고 꾸밈만 입힌다. */
+function underline(node, text, spans){
+  if(!spans || !spans.length){ node.appendChild(document.createTextNode(text)); return node; }
+  let prev=0;
+  spans.forEach(([a,b])=>{
+    if(a>prev) node.appendChild(document.createTextNode(text.slice(prev,a)));
+    const u=document.createElement('u'); u.textContent=text.slice(a,b);
+    node.appendChild(u); prev=b;
+  });
+  if(prev<text.length) node.appendChild(document.createTextNode(text.slice(prev)));
+  return node;
 }
 function headMark(s){ const m=String(s).trim().match(/^[\u2460-\u2473\u24D0-\u24E9\u3260-\u327F\u24B6-\u24CF]|^[a-eA-E](?=[\s.):])/); return m?m[0]:null; }
 function isAns(opt, ans){
