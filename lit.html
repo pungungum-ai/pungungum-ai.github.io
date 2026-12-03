@@ -417,16 +417,9 @@ function open(id){
   }));
 
   // 7 OX
-  if(w.ox && w.ox.length) a.appendChild(sec(7,'OX 확인 문제 '+w.ox.length+'문항',b=>oxBuild(b,w)));
 
   // 8 객관식 — 선생님이 만든 문제. 없으면 칸 자체를 띄우지 않는다.
-  if(w.mc && w.mc.length) a.appendChild(sec(8,'객관식 '+w.mc.length+'문항',b=>mcBuild(b,w)));
 
-  // 9 지문 묶음 기출 — 지문 한 덩이에 문항 여럿이 딸린 작품
-  if(w.sets && w.sets.length){
-    const n=w.sets.reduce((x,s)=>x+s.items.length,0);
-    a.appendChild(sec(9,'기출 문제 '+n+'문항 · 지문 '+w.sets.length+'묶음',b=>setsBuild(b,w)));
-  }
 
   a.appendChild(el('div','foot','글자가 작으면 오른쪽 위 가+ 를 누르세요.'));
   window.scrollTo(0,0);
