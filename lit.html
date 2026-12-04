@@ -108,13 +108,22 @@ ol.feat li::before{content:counter(f);position:absolute;left:0;top:0;
   letter-spacing:-.01em}
 .poem .ln:first-child{margin-top:0}
 .poem .nn{font-size:.78em;color:var(--mid);margin:3px 0 0 0;line-height:1.6}
+/* 필기한 선생님을 글자 색으로 가린다 — 원본 필기와 같은 색이다 */
+.t-a{color:#1D4ED8}.t-b{color:#0F7A45}.t-c{color:#C2410C}
+.t-n{color:var(--faint);font-size:.74em;font-variant-numeric:tabular-nums;
+  margin-right:.5em;letter-spacing:0}
+.poem strong,.gl strong,.step strong{font-weight:700}
+.pens{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.8em;color:var(--mid);
+  margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--hair)}
+.pens span{display:inline-flex;align-items:center;gap:6px}
+.pens i{width:8px;height:8px;border-radius:50%;background:currentColor;font-style:normal}
 .gl{margin-top:16px}
 .gl .g{margin:10px 0;font-size:.92em;line-height:1.7}
 .gl .g b{font-family:var(--serif);font-weight:600;margin-right:.35em}
 .gl .g b::before{content:'‘'}
 .gl .g b::after{content:'’'}
 .gl .g.plain{color:var(--mid)}
-.gl .g span{color:var(--mid)}
+.gl .g>span{color:var(--mid)}
 ol.num{margin:8px 0 0;padding-left:0;list-style:none;counter-reset:n}
 ol.num li{counter-increment:n;position:relative;padding-left:22px;margin:9px 0;font-size:.92em}
 ol.num li::before{content:counter(n);position:absolute;left:0;top:0;
@@ -263,6 +272,20 @@ function ijsOpen(kind,title){
 }
 const $=(s,r)=>(r||document).querySelector(s);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
+/* 색 구간(seg)이 있으면 색을 입혀 넣고, 없으면 글자만 넣는다.
+   seg = [글, 코드], 코드 = a 정재화 · b 황지은 · c 정재연 · n 행 번호, * 는 굵게 */
+function put(node, plain, arr){
+  if(!arr || !arr.length){ if(plain) node.appendChild(document.createTextNode(plain)); return node; }
+  arr.forEach(s=>{
+    const code=s[1]||'';
+    let n=document.createTextNode(s[0]);
+    if(code.indexOf('*')>=0){ const b=document.createElement('strong'); b.appendChild(n); n=b; }
+    const col=code.replace('*','');
+    if(col){ const w=document.createElement('span'); w.className='t-'+col; w.appendChild(n); n=w; }
+    node.appendChild(n);
+  });
+  return node;
+}
 let FS=16;
 try{ FS=parseFloat(localStorage.getItem('fs'))||16; }catch(e){}
 document.documentElement.style.setProperty('--fs',FS+'px');
@@ -331,14 +354,21 @@ function open(id){
   // 1 작품 개관 — 아래 칸들은 자료가 있는 작품에만 띄운다
   if(w.overview && w.overview.length) a.appendChild(sec(1,'작품 개관',b=>{
     w.overview.forEach(([k,v])=>b.appendChild(kv(k,v)));
-    const r=el('div','kv'); r.appendChild(el('div','k','운율'));
-    w.rhythm.forEach(([k,v])=>{ const p=el('div','v'); p.innerHTML='<b>'+k+'</b> '+v;
-      p.style.marginTop='4px'; r.appendChild(p); });
-    b.appendChild(r);
-    const f=el('div','kv'); f.appendChild(el('div','k','특징'));
-    const ol=el('ol','feat'); w.features.forEach(t=>ol.appendChild(el('li',null,t)));
-    f.appendChild(ol); b.appendChild(f);
-    const n=el('div','note'); n.innerHTML='<b>시상 전개 방식</b><br>'+w.flowNote; b.appendChild(n);
+    /* 자료가 없는 칸은 이름표도 띄우지 않는다 */
+    if(w.rhythm && w.rhythm.length){
+      const r=el('div','kv'); r.appendChild(el('div','k','운율'));
+      w.rhythm.forEach(([k,v])=>{ const p=el('div','v'); p.innerHTML='<b>'+k+'</b> '+v;
+        p.style.marginTop='4px'; r.appendChild(p); });
+      b.appendChild(r);
+    }
+    if(w.features && w.features.length){
+      const f=el('div','kv'); f.appendChild(el('div','k','특징'));
+      const ol=el('ol','feat'); w.features.forEach(t=>ol.appendChild(el('li',null,t)));
+      f.appendChild(ol); b.appendChild(f);
+    }
+    if(w.flowNote){
+      const n=el('div','note'); n.innerHTML='<b>시상 전개 방식</b><br>'+w.flowNote; b.appendChild(n);
+    }
   },true));
 
   // 2 시상 전개
@@ -347,14 +377,25 @@ function open(id){
       const d=el('div','step');
       const t=el('div','t'); t.appendChild(el('b',null,s.step));
       t.appendChild(el('em',null,s.line)); d.appendChild(t);
-      d.appendChild(el('div','b',s.body));
-      d.appendChild(el('div','m','화자의 정서·태도  '+s.mood));
+      d.appendChild(put(el('div','b'), s.body, s.bs));
+      if(s.mood) d.appendChild(el('div','m','화자의 정서·태도  '+s.mood));
       b.appendChild(d);
     });
   }));
 
   // 3 원문과 구절 풀이
   if(w.text && w.text.length) a.appendChild(sec(3,'원문과 구절 풀이',b=>{
+    if(w.pens && w.pens.length){            /* 어느 색이 어느 선생님인지 */
+      const r=el('div','pens');
+      w.pens.forEach(p=>{
+        const s=document.createElement('span');
+        if(p[1]==='*'){ s.appendChild(el('strong',null,p[0])); }
+        else{ if(p[1]) s.className='t-'+p[1]; s.appendChild(el('i'));
+              s.appendChild(document.createTextNode(p[0])); }
+        r.appendChild(s);
+      });
+      b.appendChild(r);
+    }
     w.text.forEach(t=>{
       const d=el('div','blk');
       d.appendChild(el('span','bh',t.head+' · '+t.sub));
@@ -362,24 +403,26 @@ function open(id){
          풀이가 두 칸을 다 쓰도록 한다. */
       if(t.orig && t.orig.length){
         const p=el('div','poem');
-        t.orig.forEach(o=>{ p.appendChild(el('div','ln',o.t));
-          if(o.n) p.appendChild(el('div','nn',o.n)); });
+        t.orig.forEach(o=>{ p.appendChild(put(el('div','ln'), o.t, o.ts));
+          if(o.n) p.appendChild(put(el('div','nn'), o.n, o.ns)); });
         d.appendChild(p);
       }else{
         d.classList.add('noorig');
       }
       const g=el('div','gl');
-      t.notes.forEach(([k,v])=>{ const r=el('div','g');
-        if(k) r.appendChild(el('b',null,k));      /* 이름표가 없으면 글만 */
+      t.notes.forEach(([k,v,ks,vs])=>{ const r=el('div','g');
+        if(k) r.appendChild(put(el('b'),k,ks));   /* 이름표가 없으면 글만 */
         else r.classList.add('plain');
-        r.appendChild(el('span',null,v)); g.appendChild(r); });
+        r.appendChild(put(el('span'),v,vs)); g.appendChild(r); });
       d.appendChild(g);
       b.appendChild(d);
     });
-    const n=el('div','note');
-    n.appendChild(el('b',null,'출제 가능 구절 별도 풀이'));
-    const ol=el('ol','num'); w.keyLines.forEach(t=>ol.appendChild(el('li',null,t)));
-    n.appendChild(ol); b.appendChild(n);
+    if(w.keyLines && w.keyLines.length){
+      const n=el('div','note');
+      n.appendChild(el('b',null,'출제 가능 구절 별도 풀이'));
+      const ol=el('ol','num'); w.keyLines.forEach(t=>ol.appendChild(el('li',null,t)));
+      n.appendChild(ol); b.appendChild(n);
+    }
   }));
 
   // 4 표현상 특징
