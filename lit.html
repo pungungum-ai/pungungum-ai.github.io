@@ -335,6 +335,11 @@ function blocks(b, list){
       r.appendChild(put(el('span'),v,vs)); g.appendChild(r); });
     d.appendChild(g);
     b.appendChild(d);
+    if(t.end && t.end.length){        /* 작품 끝의 제목 풀이·주제 */
+      const n=el('div','note');
+      t.end.forEach(([x,s])=>n.appendChild(put(el('div','pe'),x,s)));
+      b.appendChild(n);
+    }
   });
 }
 function sec(n,title,build,open){
