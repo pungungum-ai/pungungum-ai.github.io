@@ -117,6 +117,11 @@ ol.feat li::before{content:counter(f);position:absolute;left:0;top:0;
   margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--hair)}
 .pens span{display:inline-flex;align-items:center;gap:6px}
 .pens i{width:8px;height:8px;border-radius:50%;background:currentColor;font-style:normal}
+.psrc{font-size:.84em;color:var(--soft);margin:0 0 12px}
+.note .pe{margin:0 0 6px;line-height:1.7}
+.note .pe:last-child{margin-bottom:0}
+.pnote{font-size:.8em;color:var(--soft);line-height:1.7;margin:16px 0 0;
+  padding-top:12px;border-top:1px solid var(--hair)}
 .gl{margin-top:16px}
 .gl .g{margin:10px 0;font-size:.92em;line-height:1.7}
 .gl .g b{font-family:var(--serif);font-weight:600;margin-right:.35em}
@@ -296,6 +301,42 @@ $('#fsm').onclick=()=>setFS(-1); $('#fsp').onclick=()=>setFS(1);
 
 function kv(k,v){ const d=el('div','kv'); d.appendChild(el('div','k',k));
   d.appendChild(el('div','v',v)); return d; }
+/* 어느 색이 어느 선생님인지 */
+function legend(b,pens){
+  const r=el('div','pens');
+  pens.forEach(p=>{
+    const s=document.createElement('span');
+    if(p[1]==='*'){ s.appendChild(el('strong',null,p[0])); }
+    else{ if(p[1]) s.className='t-'+p[1]; s.appendChild(el('i'));
+          s.appendChild(document.createTextNode(p[0])); }
+    r.appendChild(s);
+  });
+  b.appendChild(r);
+}
+/* 왼쪽 원문 · 오른쪽 구절 풀이 */
+function blocks(b, list){
+  list.forEach(t=>{
+    const d=el('div','blk');
+    if(t.head) d.appendChild(el('span','bh', t.sub ? t.head+' · '+t.sub : t.head));
+    /* 원문은 선생님이 직접 넣는다. orig 가 비어 있으면 풀이만 보여 주고
+       풀이가 두 칸을 다 쓰도록 한다. */
+    if(t.orig && t.orig.length){
+      const p=el('div','poem');
+      t.orig.forEach(o=>{ p.appendChild(put(el('div','ln'), o.t, o.ts));
+        if(o.n) p.appendChild(put(el('div','nn'), o.n, o.ns)); });
+      d.appendChild(p);
+    }else{
+      d.classList.add('noorig');
+    }
+    const g=el('div','gl');
+    t.notes.forEach(([k,v,ks,vs])=>{ const r=el('div','g');
+      if(k) r.appendChild(put(el('b'),k,ks));   /* 이름표가 없으면 글만 */
+      else r.classList.add('plain');
+      r.appendChild(put(el('span'),v,vs)); g.appendChild(r); });
+    d.appendChild(g);
+    b.appendChild(d);
+  });
+}
 function sec(n,title,build,open){
   const d=document.createElement('details'); d.className='sec'; if(open) d.open=true;
   const s=document.createElement('summary');
@@ -350,9 +391,10 @@ function open(id){
   h.appendChild(el('div','au',w.author));
   if(w.note) h.appendChild(el('div','no','출전 '+w.note));
   a.appendChild(h);
+  let N=0; const num=()=>++N;    /* 있는 칸만 차례대로 번호를 매긴다 */
 
-  // 1 작품 개관 — 아래 칸들은 자료가 있는 작품에만 띄운다
-  if(w.overview && w.overview.length) a.appendChild(sec(1,'작품 개관',b=>{
+  // 작품 개관 — 아래 칸들은 자료가 있는 작품에만 띄운다
+  if(w.overview && w.overview.length) a.appendChild(sec(num(),'작품 개관',b=>{
     w.overview.forEach(([k,v])=>b.appendChild(kv(k,v)));
     /* 자료가 없는 칸은 이름표도 띄우지 않는다 */
     if(w.rhythm && w.rhythm.length){
@@ -372,7 +414,7 @@ function open(id){
   },true));
 
   // 2 시상 전개
-  if(w.flow && w.flow.length) a.appendChild(sec(2,'시상 전개 정리',b=>{
+  if(w.flow && w.flow.length) a.appendChild(sec(num(),'시상 전개 정리',b=>{
     w.flow.forEach(s=>{
       const d=el('div','step');
       const t=el('div','t'); t.appendChild(el('b',null,s.step));
@@ -384,39 +426,9 @@ function open(id){
   }));
 
   // 3 원문과 구절 풀이
-  if(w.text && w.text.length) a.appendChild(sec(3,'원문과 구절 풀이',b=>{
-    if(w.pens && w.pens.length){            /* 어느 색이 어느 선생님인지 */
-      const r=el('div','pens');
-      w.pens.forEach(p=>{
-        const s=document.createElement('span');
-        if(p[1]==='*'){ s.appendChild(el('strong',null,p[0])); }
-        else{ if(p[1]) s.className='t-'+p[1]; s.appendChild(el('i'));
-              s.appendChild(document.createTextNode(p[0])); }
-        r.appendChild(s);
-      });
-      b.appendChild(r);
-    }
-    w.text.forEach(t=>{
-      const d=el('div','blk');
-      d.appendChild(el('span','bh',t.head+' · '+t.sub));
-      /* 원문은 선생님이 직접 넣는다. orig 가 비어 있으면 풀이만 보여 주고
-         풀이가 두 칸을 다 쓰도록 한다. */
-      if(t.orig && t.orig.length){
-        const p=el('div','poem');
-        t.orig.forEach(o=>{ p.appendChild(put(el('div','ln'), o.t, o.ts));
-          if(o.n) p.appendChild(put(el('div','nn'), o.n, o.ns)); });
-        d.appendChild(p);
-      }else{
-        d.classList.add('noorig');
-      }
-      const g=el('div','gl');
-      t.notes.forEach(([k,v,ks,vs])=>{ const r=el('div','g');
-        if(k) r.appendChild(put(el('b'),k,ks));   /* 이름표가 없으면 글만 */
-        else r.classList.add('plain');
-        r.appendChild(put(el('span'),v,vs)); g.appendChild(r); });
-      d.appendChild(g);
-      b.appendChild(d);
-    });
+  if(w.text && w.text.length) a.appendChild(sec(num(),'원문과 구절 풀이',b=>{
+    if(w.pens && w.pens.length && !w.pen) legend(b,w.pens);
+    blocks(b, w.text);
     if(w.keyLines && w.keyLines.length){
       const n=el('div','note');
       n.appendChild(el('b',null,'출제 가능 구절 별도 풀이'));
@@ -425,8 +437,21 @@ function open(id){
     }
   }));
 
-  // 4 표현상 특징
-  if(w.devices && w.devices.length) a.appendChild(sec(4,'표현상 특징',b=>{
+  // 세 선생님 필기 — 수업 때 받아 적은 것을 한 장으로 합친 것
+  if(w.pen && w.pen.length) a.appendChild(sec(num(),'세 선생님 필기 통합본',b=>{
+    if(w.penSrc) b.appendChild(el('div','psrc',w.penSrc));
+    if(w.pens && w.pens.length) legend(b,w.pens);
+    blocks(b, w.pen);
+    if(w.penEnd && w.penEnd.length){
+      const n=el('div','note');
+      w.penEnd.forEach(([t,s])=>n.appendChild(put(el('div','pe'),t,s)));
+      b.appendChild(n);
+    }
+    if(w.penNote) b.appendChild(el('div','pnote',w.penNote));
+  }));
+
+  // 표현상 특징
+  if(w.devices && w.devices.length) a.appendChild(sec(num(),'표현상 특징',b=>{
     w.devices.forEach((d,i)=>{
       const c=el('div','dev');
       const n=el('div','n'); n.appendChild(el('i',null,String(i+1)));
@@ -447,12 +472,12 @@ function open(id){
   }));
 
   // 5 핵심 시어
-  if(w.symbols && w.symbols.length) a.appendChild(sec(5,'핵심 시어·소재의 상징적 의미',b=>{
+  if(w.symbols && w.symbols.length) a.appendChild(sec(num(),'핵심 시어·소재의 상징적 의미',b=>{
     w.symbols.forEach(([k,v])=>b.appendChild(kv(k,v)));
   }));
 
   // 6 시험 직전 핵심 정리
-  if(w.summary && w.summary.length) a.appendChild(sec(6,'시험 직전 핵심 정리',b=>{
+  if(w.summary && w.summary.length) a.appendChild(sec(num(),'시험 직전 핵심 정리',b=>{
     const f=el('div','fin');
     w.summary.forEach(([k,v])=>{ const r=el('div','fi');
       r.appendChild(el('b',null,k)); r.appendChild(el('span',null,v)); f.appendChild(r); });
